@@ -1,0 +1,40 @@
+{
+    "schema_version": "1.0",
+    "repo_id": "em-zoo-dy-induction",
+    "group": "dynamics",
+    "category": "induction",
+    "label": "Induction",
+    "color_accent": "#f0883e",
+    "items": [
+        {
+            "id": "faraday-law",
+            "name": "Faraday's Law of Induction",
+            "short_description": "A changing magnetic flux through a loop induces an electromotive force. The induced electric field circulates around the region of changing B, described by Faraday's law in both integral and differential form.",
+            "group": "dynamics",
+            "category": "induction",
+            "tags": ["faraday", "induction", "emf", "magnetic-flux", "curl-E"],
+            "year_introduced": 1831,
+            "key_paper": "Faraday (1831)",
+            "complexity": "intermediate",
+            "color_accent": "#f0883e",
+            "use_cases": ["Transformer design", "Electric generator principles", "Eddy current analysis"],
+            "key_equation": "\u222e E\u00b7dl = -d\u03a6_B/dt",
+            "related_items": ["displacement-current"]
+        },
+        {
+            "id": "displacement-current",
+            "name": "Displacement Current (Maxwell-Amp\u00e8re)",
+            "short_description": "Maxwell's correction to Amp\u00e8re's law adds a displacement current term proportional to the time derivative of the electric field, completing the symmetry of Maxwell's equations and enabling electromagnetic wave propagation.",
+            "group": "dynamics",
+            "category": "induction",
+            "tags": ["displacement-current", "maxwell", "ampere", "capacitor", "curl-B"],
+            "year_introduced": 1865,
+            "key_paper": "Maxwell (1865)",
+            "complexity": "advanced",
+            "color_accent": "#f0883e",
+            "use_cases": ["Capacitor gap field analysis", "Electromagnetic wave derivation", "Maxwell equation completeness"],
+            "key_equation": "\u2207\u00d7B = \u03bc\u2080J + \u03bc\u2080\u03b5\u2080 \u2202E/\u2202t",
+            "related_items": ["faraday-law"]
+        }
+    ]
+}

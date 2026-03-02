@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Displacement Current — EM Zoo</title>
+    <meta name="description" content="Interactive visualization of Maxwell's displacement current: a charging capacitor with E field in the gap and B field circulation from the displacement current term.">
+
+    <style>
+        :root {
+            --bg-primary:#0d1117;--bg-secondary:#161b22;--bg-card:#1c2128;
+            --bg-card-hover:#272d36;--bg-input:#21262d;
+            --text-primary:#e6edf3;--text-secondary:#8b949e;--text-muted:#6e7681;
+            --text-link:#58a6ff;--border-default:#30363d;--border-muted:#21262d;
+            --radius-sm:6px;--radius-md:10px;--transition:.2s ease;
+        }
+        :root[data-theme="light"] {
+            --bg-primary:#ffffff;--bg-secondary:#f6f8fa;--bg-card:#ffffff;
+            --bg-card-hover:#f3f4f6;--bg-input:#f6f8fa;
+            --text-primary:#1f2328;--text-secondary:#656d76;--text-muted:#8b949e;
+            --text-link:#0969da;--border-default:#d0d7de;--border-muted:#d8dee4;
+        }
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+             color:var(--text-primary);background:var(--bg-primary);-webkit-font-smoothing:antialiased;
+             line-height:1.6}
+    </style>
+    <link rel="stylesheet" href="../../css/item.css">
+
+    <!-- KaTeX -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <!-- D3.js v7 -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+    <div class="item-page">
+
+        <!-- Navigation -->
+        <nav class="item-nav">
+            <a href="https://malphons.github.io/app_em_zoo/" class="item-nav__back">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                </svg>
+                Back to EM Zoo
+            </a>
+        </nav>
+
+        <!-- Hero -->
+        <section class="item-hero">
+            <h1 class="item-hero__title">Displacement Current (Maxwell-Amp&egrave;re)</h1>
+            <div class="item-hero__meta">
+                <span class="item-hero__badge" style="background:#f0883e;color:#fff">Dynamics</span>
+                <span class="item-hero__badge" style="background:rgba(240,136,62,.15);color:#f0883e">Induction</span>
+                <span class="item-hero__year">Est. 1865</span>
+            </div>
+            <p class="item-hero__desc">
+                Maxwell's displacement current completes Amp&egrave;re's law by adding a term
+                proportional to $\partial\mathbf{E}/\partial t$. In the gap of a charging capacitor,
+                the changing E field produces a magnetic field just as a real current would.
+                Watch the interplay of E and B fields as the capacitor charges and discharges.
+            </p>
+        </section>
+
+        <!-- Interactive Diagram -->
+        <div class="item-diagram">
+            <div class="item-diagram__controls">
+                <button class="item-diagram__btn item-diagram__btn--active" id="btn-play">Play</button>
+                <button class="item-diagram__btn" id="btn-pause">Pause</button>
+                <button class="item-diagram__btn" id="btn-reset">Reset</button>
+                <span style="margin-left:12px;border-left:1px solid var(--border-default);padding-left:12px"></span>
+                <button class="item-diagram__btn" id="btn-show-E">E Field</button>
+                <button class="item-diagram__btn" id="btn-show-B">B Field</button>
+                <button class="item-diagram__btn item-diagram__btn--active" id="btn-show-both">Both</button>
+                <button class="item-diagram__btn" onclick="EMZoo.diagram.resetZoom()">Reset View</button>
+            </div>
+            <div id="diagram-container"></div>
+            <div id="diagram-stats" style="padding:8px 0 0;font-size:.82rem;color:var(--text-muted)"></div>
+        </div>
+
+        <!-- Sliders -->
+        <div class="item-sliders-group">
+            <div class="item-sliders-group__title">Parameters</div>
+            <div class="item-slider">
+                <span class="item-slider__label">Frequency &omega;</span>
+                <input class="item-slider__input" type="range" min="0.5" max="6" step="0.1" value="2.0" id="slider-omega">
+                <span class="item-slider__value" id="val-omega">2.0 rad/s</span>
+            </div>
+            <div class="item-slider">
+                <span class="item-slider__label">Current I<sub>0</sub></span>
+                <input class="item-slider__input" type="range" min="0.2" max="3" step="0.1" value="1.0" id="slider-I0">
+                <span class="item-slider__value" id="val-I0">1.0 A</span>
+            </div>
+            <div class="item-slider">
+                <span class="item-slider__label">Plate Sep. d</span>
+                <input class="item-slider__input" type="range" min="0.5" max="3.5" step="0.1" value="2.0" id="slider-sep">
+                <span class="item-slider__value" id="val-sep">2.0 m</span>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="item-tabs">
+            <button class="item-tab-btn item-tab-btn--active" data-tab="overview">Overview</button>
+            <button class="item-tab-btn" data-tab="howto">How It Works</button>
+            <button class="item-tab-btn" data-tab="math">Math</button>
+            <button class="item-tab-btn" data-tab="code">Code</button>
+            <button class="item-tab-btn" data-tab="references">References</button>
+        </div>
+
+        <!-- Tab: Overview -->
+        <div class="item-tab-content item-tab-content--active" id="tab-overview">
+            <div class="item-section">
+                <h2>Overview</h2>
+                <p>
+                    In 1865, Maxwell realized that Amp&egrave;re's law $\nabla \times \mathbf{B} = \mu_0 \mathbf{J}$
+                    was incomplete. Consider a charging capacitor: current flows in the wire up to the
+                    plates, but no conduction current crosses the gap. Yet the magnetic field must be
+                    continuous. Maxwell resolved this by adding the displacement current term
+                    $\mu_0\varepsilon_0\,\partial\mathbf{E}/\partial t$, which acts as an effective
+                    current source wherever the electric field changes in time.
+                </p>
+                <p>
+                    This correction was not merely a mathematical fix &mdash; it completed the symmetry
+                    of Maxwell's equations and predicted the existence of electromagnetic waves
+                    propagating at the speed of light, unifying optics with electromagnetism.
+                </p>
+
+                <h3>When to Use</h3>
+                <ul>
+                    <li>Analyzing fields in capacitor gaps during charging/discharging</li>
+                    <li>Deriving the electromagnetic wave equation from Maxwell's equations</li>
+                    <li>Understanding continuity of the magnetic field across boundaries</li>
+                    <li>High-frequency circuit analysis where displacement current matters</li>
+                </ul>
+
+                <h3>Key Properties</h3>
+                <ul>
+                    <li><strong>Displacement current density</strong> &mdash; $\mathbf{J}_d = \varepsilon_0 \partial\mathbf{E}/\partial t$ acts like a current for producing B</li>
+                    <li><strong>Continuity</strong> &mdash; Total current (conduction + displacement) is divergence-free: $\nabla \cdot \mathbf{J}_{\text{total}} = 0$</li>
+                    <li><strong>Symmetry with Faraday</strong> &mdash; Just as $\partial\mathbf{B}/\partial t$ produces E (Faraday), $\partial\mathbf{E}/\partial t$ produces B (Maxwell)</li>
+                    <li><strong>Wave implication</strong> &mdash; Combined with Faraday's law, predicts EM waves at $c = 1/\sqrt{\mu_0\varepsilon_0}$</li>
+                </ul>
+
+                <div class="item-proscons">
+                    <div class="item-pros">
+                        <h4>Strengths</h4>
+                        <ul>
+                            <li>Completes Maxwell's equations to full self-consistency</li>
+                            <li>Predicts electromagnetic wave propagation</li>
+                            <li>Resolves Amperian loop paradox in capacitor gaps</li>
+                        </ul>
+                    </div>
+                    <div class="item-cons">
+                        <h4>Limitations</h4>
+                        <ul>
+                            <li>Displacement current is not a real current (no charge motion)</li>
+                            <li>Difficult to measure directly in experiments</li>
+                            <li>Often negligible at low frequencies (quasi-static regime)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: How It Works -->
+        <div class="item-tab-content" id="tab-howto">
+            <div class="item-section">
+                <h2>How It Works</h2>
+                <p>
+                    The visualization shows a parallel-plate capacitor viewed from the side. Two
+                    vertical plates (grey lines) are separated by a gap. As oscillating current
+                    $I(t) = I_0\cos(\omega t)$ flows in the wires, charge accumulates on the plates
+                    and the E field in the gap builds up.
+                </p>
+                <ol style="color:var(--text-secondary);padding-left:20px;margin-bottom:16px">
+                    <li style="margin-bottom:8px">
+                        <strong>E field in gap:</strong> Orange arrows between the plates show the
+                        electric field $\mathbf{E}$, which points from the positive to the negative
+                        plate. Its magnitude oscillates as the capacitor charges and discharges.
+                    </li>
+                    <li style="margin-bottom:8px">
+                        <strong>B field from displacement current:</strong> Blue arrows show the magnetic
+                        field produced by $\varepsilon_0\,\partial\mathbf{E}/\partial t$ in the gap. The
+                        B field circulates around the axis of the capacitor, just as it would around a
+                        real current-carrying wire.
+                    </li>
+                    <li style="margin-bottom:8px">
+                        <strong>Continuity:</strong> Notice that in the wire regions (outside the gap),
+                        B is produced by conduction current $I$. In the gap, the same B is produced by
+                        displacement current $I_d = \varepsilon_0\,d\Phi_E/dt$, maintaining continuity.
+                    </li>
+                </ol>
+                <p>
+                    Adjust the frequency and current amplitude to see how the displacement current
+                    effect scales. At higher frequencies, the displacement current becomes more
+                    significant relative to the conduction current.
+                </p>
+            </div>
+        </div>
+
+        <!-- Tab: Math -->
+        <div class="item-tab-content" id="tab-math">
+            <div class="item-section">
+                <h2>Key Equations</h2>
+
+                <div class="item-math">
+                    <div class="item-math__label">Maxwell-Amp&egrave;re Law (Differential Form)</div>
+                    <p>$$\nabla \times \mathbf{B} = \mu_0 \mathbf{J} + \mu_0\varepsilon_0\frac{\partial \mathbf{E}}{\partial t}$$</p>
+                </div>
+
+                <div class="item-math">
+                    <div class="item-math__label">Maxwell-Amp&egrave;re Law (Integral Form)</div>
+                    <p>$$\oint_C \mathbf{B} \cdot d\boldsymbol{\ell} = \mu_0 I_{\text{enc}} + \mu_0\varepsilon_0 \frac{d\Phi_E}{dt}$$</p>
+                </div>
+
+                <div class="item-math">
+                    <div class="item-math__label">Displacement Current Density</div>
+                    <p>$$\mathbf{J}_d = \varepsilon_0 \frac{\partial \mathbf{E}}{\partial t}$$</p>
+                </div>
+
+                <div class="item-math">
+                    <div class="item-math__label">Displacement Current (Total)</div>
+                    <p>$$I_d = \varepsilon_0 \frac{d\Phi_E}{dt}$$</p>
+                </div>
+
+                <div class="item-math">
+                    <div class="item-math__label">Speed of Light from Maxwell's Equations</div>
+                    <p>$$c = \frac{1}{\sqrt{\mu_0\varepsilon_0}}$$</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Code -->
+        <div class="item-tab-content" id="tab-code">
+            <div class="item-section">
+                <h2>Python Implementation</h2>
+                <div class="item-code">
+                    <div class="item-code__label">Python</div>
+                    <pre><code>import numpy as np
+
+def displacement_current_B(y, t, I0=1.0, omega=2.0,
+                           plate_radius=2.5, mu0=1.0, eps0=1.0):
+    """Compute B field from displacement current in a capacitor gap.
+
+    Assumes a parallel-plate capacitor with uniform E field in gap.
+    Current I(t) = I0 * cos(omega * t).
+
+    Args:
+        y: distance from capacitor axis
+        t: time
+        I0: peak current
+        omega: angular frequency
+        plate_radius: effective plate radius
+        mu0, eps0: permeability and permittivity (normalized)
+
+    Returns:
+        B_theta: magnetic field magnitude (tangential)
+    """
+    r = abs(y)
+    if r < 1e-10:
+        r = 1e-10
+
+    # dE/dt in the gap
+    dEdt = (I0 / eps0) * np.cos(omega * t)
+
+    R = plate_radius
+    if r < R:
+        B_theta = 0.5 * mu0 * eps0 * r * dEdt
+    else:
+        B_theta = 0.5 * mu0 * eps0 * (R**2 / r) * dEdt
+
+    return B_theta
+
+def E_in_gap(t, I0=1.0, omega=2.0, eps0=1.0):
+    """E field magnitude in the capacitor gap."""
+    return (I0 / (omega * eps0)) * np.sin(omega * t)
+
+def displacement_current_density(t, I0=1.0, omega=2.0, eps0=1.0):
+    """Displacement current density J_d = eps0 * dE/dt."""
+    return I0 * np.cos(omega * t)
+
+# Example: B field profile at t = 0.25
+t = 0.25
+y_vals = np.linspace(-4, 4, 100)
+B_vals = [displacement_current_B(y, t) for y in y_vals]</code></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: References -->
+        <div class="item-tab-content" id="tab-references">
+            <div class="item-section">
+                <h2>Key References</h2>
+                <ul>
+                    <li>Maxwell, J.C. (1865). <em>A Dynamical Theory of the Electromagnetic Field</em>. Philosophical Transactions of the Royal Society.</li>
+                    <li>Griffiths, D.J. (2017). <em>Introduction to Electrodynamics</em>, 4th ed., Chapter 7.</li>
+                    <li>Jackson, J.D. (1999). <em>Classical Electrodynamics</em>, 3rd ed., Chapter 6.</li>
+                    <li>Purcell, E.M. &amp; Morin, D.J. (2013). <em>Electricity and Magnetism</em>, 3rd ed.</li>
+                </ul>
+
+                <h3>Related Models</h3>
+                <div class="item-related">
+                    <a href="../faraday-law/" class="item-related__link">Faraday's Law of Induction</a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/data.js"></script>
+    <script src="../../js/shared-diagram.js"></script>
+    <script src="../../js/shared-tabs.js"></script>
+
+    <script>
+    (function () {
+        // Initialize tabs, theme, and KaTeX
+        EMZoo.tabs.init({ themeKey: 'emzoo_theme' });
+
+        var data = EMZoo.itemData;
+        var diagram = EMZoo.diagram;
+
+        // Initialize the diagram
+        diagram.init('#diagram-container', data.config);
+
+        var animating = true;
+        var animId = null;
+        var showE = true;
+        var showB = true;
+
+        function redraw() {
+            diagram.clear();
+
+            var scales = diagram.getScales();
+            var g = diagram.getGroup();
+
+            if (g && scales) {
+                // Draw capacitor plates as vertical lines
+                var s = data.plateSep;
+                var R = data.plateRadius;
+
+                // Left plate
+                g.append('line')
+                    .attr('x1', scales.x(-s)).attr('y1', scales.y(-R))
+                    .attr('x2', scales.x(-s)).attr('y2', scales.y(R))
+                    .attr('stroke', '#8b949e').attr('stroke-width', 4)
+                    .attr('opacity', 0.8);
+
+                // Right plate
+                g.append('line')
+                    .attr('x1', scales.x(s)).attr('y1', scales.y(-R))
+                    .attr('x2', scales.x(s)).attr('y2', scales.y(R))
+                    .attr('stroke', '#8b949e').attr('stroke-width', 4)
+                    .attr('opacity', 0.8);
+
+                // Draw wire leads
+                g.append('line')
+                    .attr('x1', scales.x(-5)).attr('y1', scales.y(0))
+                    .attr('x2', scales.x(-s)).attr('y2', scales.y(0))
+                    .attr('stroke', '#6e7681').attr('stroke-width', 2)
+                    .attr('opacity', 0.6);
+                g.append('line')
+                    .attr('x1', scales.x(s)).attr('y1', scales.y(0))
+                    .attr('x2', scales.x(5)).attr('y2', scales.y(0))
+                    .attr('stroke', '#6e7681').attr('stroke-width', 2)
+                    .attr('opacity', 0.6);
+
+                // Current direction arrows on wires
+                var I = data.conductionCurrent();
+                if (Math.abs(I) > 0.05) {
+                    var iColor = I > 0 ? '#3fb950' : '#f85149';
+                    var dir = I > 0 ? 1 : -1;
+
+                    // Arrow on left wire
+                    var ax1 = scales.x(-3.5);
+                    var ax2 = scales.x(-3.5 + dir * 0.6);
+                    var ay = scales.y(0);
+                    g.append('line')
+                        .attr('x1', ax1).attr('y1', ay)
+                        .attr('x2', ax2).attr('y2', ay)
+                        .attr('stroke', iColor).attr('stroke-width', 2.5)
+                        .attr('marker-end', 'none')
+                        .attr('opacity', 0.8);
+
+                    // Arrow on right wire
+                    var bx1 = scales.x(3.5);
+                    var bx2 = scales.x(3.5 + dir * 0.6);
+                    g.append('line')
+                        .attr('x1', bx1).attr('y1', ay)
+                        .attr('x2', bx2).attr('y2', ay)
+                        .attr('stroke', iColor).attr('stroke-width', 2.5)
+                        .attr('opacity', 0.8);
+
+                    // Current label
+                    g.append('text')
+                        .attr('x', scales.x(-3.5)).attr('y', scales.y(0.5))
+                        .attr('text-anchor', 'middle')
+                        .attr('fill', iColor).attr('font-size', '11px')
+                        .text('I = ' + I.toFixed(2) + ' A');
+                }
+
+                // Plate charge labels
+                var Ex = data.electricFieldInGap(0, 0).x;
+                if (Math.abs(Ex) > 0.05) {
+                    var leftCharge = Ex > 0 ? '+' : '-';
+                    var rightCharge = Ex > 0 ? '-' : '+';
+                    var leftColor = Ex > 0 ? '#3fb950' : '#f85149';
+                    var rightColor = Ex > 0 ? '#f85149' : '#3fb950';
+
+                    g.append('text')
+                        .attr('x', scales.x(-s - 0.3)).attr('y', scales.y(0))
+                        .attr('text-anchor', 'middle').attr('dominant-baseline', 'middle')
+                        .attr('fill', leftColor).attr('font-size', '16px').attr('font-weight', 'bold')
+                        .text(leftCharge);
+                    g.append('text')
+                        .attr('x', scales.x(s + 0.3)).attr('y', scales.y(0))
+                        .attr('text-anchor', 'middle').attr('dominant-baseline', 'middle')
+                        .attr('fill', rightColor).attr('font-size', '16px').attr('font-weight', 'bold')
+                        .text(rightCharge);
+                }
+            }
+
+            // Draw E field vectors in the gap
+            if (showE) {
+                var eFn = function (x, y) {
+                    return data.electricFieldInGap(x, y, data.time);
+                };
+                diagram.drawVectorField(eFn, {
+                    resolution: 10,
+                    color: '#f0883e',
+                    maxLength: 1.0,
+                    opacity: 0.7
+                });
+            }
+
+            // Draw B field vectors (circulation pattern)
+            if (showB) {
+                var bFn = function (x, y) {
+                    return data.magneticField(x, y, data.time);
+                };
+                diagram.drawVectorField(bFn, {
+                    resolution: 12,
+                    color: '#58a6ff',
+                    maxLength: 1.0,
+                    opacity: 0.6
+                });
+            }
+
+            // Update stats
+            var I = data.conductionCurrent();
+            var Efield = data.electricFieldInGap(0, 0);
+            var Jd = data.displacementCurrentDensity(0, 0);
+            var B_at_edge = data.magneticField(0, data.plateRadius * 0.5);
+
+            var statsEl = document.getElementById('diagram-stats');
+            if (statsEl) {
+                statsEl.innerHTML =
+                    't = ' + data.time.toFixed(2) + ' s' +
+                    '  |  I = ' + I.toFixed(3) + ' A' +
+                    '  |  E<sub>gap</sub> = ' + Efield.x.toFixed(3) + ' V/m' +
+                    '  |  J<sub>d</sub> = ' + Jd.x.toFixed(3) + ' A/m&sup2;' +
+                    '  |  B(r=R/2) = ' + B_at_edge.x.toFixed(4) + ' T';
+            }
+        }
+
+        function animate() {
+            if (!animating) return;
+            data.time += 0.03;
+            redraw();
+            animId = requestAnimationFrame(animate);
+        }
+
+        redraw();
+        animate();
+
+        // Control buttons
+        document.getElementById('btn-play').addEventListener('click', function () {
+            if (!animating) {
+                animating = true;
+                document.getElementById('btn-play').classList.add('item-diagram__btn--active');
+                document.getElementById('btn-pause').classList.remove('item-diagram__btn--active');
+                animate();
+            }
+        });
+        document.getElementById('btn-pause').addEventListener('click', function () {
+            animating = false;
+            if (animId) cancelAnimationFrame(animId);
+            document.getElementById('btn-pause').classList.add('item-diagram__btn--active');
+            document.getElementById('btn-play').classList.remove('item-diagram__btn--active');
+        });
+        document.getElementById('btn-reset').addEventListener('click', function () {
+            data.time = 0;
+            redraw();
+        });
+
+        // Show/hide toggles
+        function setFieldActive(btnId) {
+            ['btn-show-E', 'btn-show-B', 'btn-show-both'].forEach(function (id) {
+                document.getElementById(id).classList.remove('item-diagram__btn--active');
+            });
+            document.getElementById(btnId).classList.add('item-diagram__btn--active');
+        }
+
+        document.getElementById('btn-show-E').addEventListener('click', function () {
+            showE = true; showB = false;
+            setFieldActive('btn-show-E'); redraw();
+        });
+        document.getElementById('btn-show-B').addEventListener('click', function () {
+            showE = false; showB = true;
+            setFieldActive('btn-show-B'); redraw();
+        });
+        document.getElementById('btn-show-both').addEventListener('click', function () {
+            showE = true; showB = true;
+            setFieldActive('btn-show-both'); redraw();
+        });
+
+        // Sliders
+        document.getElementById('slider-omega').addEventListener('input', function () {
+            data.omega = parseFloat(this.value);
+            document.getElementById('val-omega').textContent = data.omega.toFixed(1) + ' rad/s';
+        });
+        document.getElementById('slider-I0').addEventListener('input', function () {
+            data.I0 = parseFloat(this.value);
+            document.getElementById('val-I0').textContent = data.I0.toFixed(1) + ' A';
+        });
+        document.getElementById('slider-sep').addEventListener('input', function () {
+            data.plateSep = parseFloat(this.value);
+            document.getElementById('val-sep').textContent = data.plateSep.toFixed(1) + ' m';
+        });
+    })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faraday's Law of Induction — EM Zoo</title>
+    <meta name="description" content="Interactive visualization of Faraday's law: changing magnetic flux through a loop induces a circulating electric field and EMF.">
+
+    <style>
+        :root {
+            --bg-primary:#0d1117;--bg-secondary:#161b22;--bg-card:#1c2128;
+            --bg-card-hover:#272d36;--bg-input:#21262d;
+            --text-primary:#e6edf3;--text-secondary:#8b949e;--text-muted:#6e7681;
+            --text-link:#58a6ff;--border-default:#30363d;--border-muted:#21262d;
+            --radius-sm:6px;--radius-md:10px;--transition:.2s ease;
+        }
+        :root[data-theme="light"] {
+            --bg-primary:#ffffff;--bg-secondary:#f6f8fa;--bg-card:#ffffff;
+            --bg-card-hover:#f3f4f6;--bg-input:#f6f8fa;
+            --text-primary:#1f2328;--text-secondary:#656d76;--text-muted:#8b949e;
+            --text-link:#0969da;--border-default:#d0d7de;--border-muted:#d8dee4;
+        }
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+             color:var(--text-primary);background:var(--bg-primary);-webkit-font-smoothing:antialiased;
+             line-height:1.6}
+    </style>
+    <link rel="stylesheet" href="../../css/item.css">
+
+    <!-- KaTeX -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <!-- D3.js v7 -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+    <div class="item-page">
+
+        <!-- Navigation -->
+        <nav class="item-nav">
+            <a href="https://malphons.github.io/app_em_zoo/" class="item-nav__back">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                </svg>
+                Back to EM Zoo
+            </a>
+        </nav>
+
+        <!-- Hero -->
+        <section class="item-hero">
+            <h1 class="item-hero__title">Faraday's Law of Induction</h1>
+            <div class="item-hero__meta">
+                <span class="item-hero__badge" style="background:#f0883e;color:#fff">Dynamics</span>
+                <span class="item-hero__badge" style="background:rgba(240,136,62,.15);color:#f0883e">Induction</span>
+                <span class="item-hero__year">Est. 1831</span>
+            </div>
+            <p class="item-hero__desc">
+                A changing magnetic flux through a closed loop induces an electromotive force (EMF).
+                The induced electric field circulates around the region of changing B. Adjust the
+                frequency and amplitude below to see the interplay between changing flux and
+                the induced E field in real time.
+            </p>
+        </section>
+
+        <!-- Interactive Diagram -->
+        <div class="item-diagram">
+            <div class="item-diagram__controls">
+                <button class="item-diagram__btn item-diagram__btn--active" id="btn-play">Play</button>
+                <button class="item-diagram__btn" id="btn-pause">Pause</button>
+                <button class="item-diagram__btn" id="btn-reset">Reset</button>
+                <span style="margin-left:12px;border-left:1px solid var(--border-default);padding-left:12px"></span>
+                <button class="item-diagram__btn" id="btn-preset-slow">Slow</button>
+                <button class="item-diagram__btn" id="btn-preset-medium">Medium</button>
+                <button class="item-diagram__btn" id="btn-preset-fast">Fast</button>
+                <button class="item-diagram__btn" id="btn-preset-strong">Strong B</button>
+                <button class="item-diagram__btn" onclick="EMZoo.diagram.resetZoom()">Reset View</button>
+            </div>
+            <div id="diagram-container"></div>
+            <div id="diagram-stats" style="padding:8px 0 0;font-size:.82rem;color:var(--text-muted)"></div>
+        </div>
+
+        <!-- Sliders -->
+        <div class="item-sliders-group">
+            <div class="item-sliders-group__title">Parameters</div>
+            <div class="item-slider">
+                <span class="item-slider__label">Frequency &omega;</span>
+                <input class="item-slider__input" type="range" min="0.5" max="6" step="0.1" value="2.0" id="slider-omega">
+                <span class="item-slider__value" id="val-omega">2.0 rad/s</span>
+            </div>
+            <div class="item-slider">
+                <span class="item-slider__label">Amplitude B<sub>0</sub></span>
+                <input class="item-slider__input" type="range" min="0.2" max="3" step="0.1" value="1.0" id="slider-B0">
+                <span class="item-slider__value" id="val-B0">1.0 T</span>
+            </div>
+            <div class="item-slider">
+                <span class="item-slider__label">Loop Radius R</span>
+                <input class="item-slider__input" type="range" min="0.5" max="4" step="0.1" value="2.0" id="slider-R">
+                <span class="item-slider__value" id="val-R">2.0 m</span>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="item-tabs">
+            <button class="item-tab-btn item-tab-btn--active" data-tab="overview">Overview</button>
+            <button class="item-tab-btn" data-tab="howto">How It Works</button>
+            <button class="item-tab-btn" data-tab="math">Math</button>
+            <button class="item-tab-btn" data-tab="code">Code</button>
+            <button class="item-tab-btn" data-tab="references">References</button>
+        </div>
+
+        <!-- Tab: Overview -->
+        <div class="item-tab-content item-tab-content--active" id="tab-overview">
+            <div class="item-section">
+                <h2>Overview</h2>
+                <p>
+                    Faraday's law of electromagnetic induction states that a time-varying magnetic
+                    flux $\Phi_B$ through a closed loop produces an electromotive force (EMF) equal
+                    to the negative rate of change of that flux. The induced electric field
+                    $\mathbf{E}$ circulates in closed loops &mdash; unlike the conservative
+                    electrostatic field, this induced field has nonzero curl.
+                </p>
+                <p>
+                    This is one of the four Maxwell equations and forms the basis for electric
+                    generators, transformers, and inductors. It also establishes that a changing
+                    magnetic field is a source of electric field, linking electricity and magnetism
+                    into a unified framework.
+                </p>
+
+                <h3>When to Use</h3>
+                <ul>
+                    <li>Analyzing EMF in loops exposed to time-varying magnetic fields</li>
+                    <li>Designing transformers, generators, and inductors</li>
+                    <li>Understanding eddy currents in conducting materials</li>
+                    <li>Deriving the wave equation for electromagnetic waves</li>
+                </ul>
+
+                <h3>Key Properties</h3>
+                <ul>
+                    <li><strong>Non-conservative E field</strong> &mdash; $\nabla \times \mathbf{E} \neq 0$ when $\partial\mathbf{B}/\partial t \neq 0$</li>
+                    <li><strong>Lenz's law</strong> &mdash; The induced EMF opposes the change in flux (the minus sign)</li>
+                    <li><strong>Path independence of flux</strong> &mdash; The EMF depends on $d\Phi_B/dt$, not on the shape of the loop</li>
+                    <li><strong>Integral-differential duality</strong> &mdash; Integral form relates line integral of E to flux change; differential form relates curl of E to $\partial\mathbf{B}/\partial t$</li>
+                </ul>
+
+                <div class="item-proscons">
+                    <div class="item-pros">
+                        <h4>Strengths</h4>
+                        <ul>
+                            <li>Exact and fundamental (one of Maxwell's equations)</li>
+                            <li>Applies to any loop geometry and any time variation</li>
+                            <li>Direct connection to practical devices (generators, transformers)</li>
+                        </ul>
+                    </div>
+                    <div class="item-cons">
+                        <h4>Limitations</h4>
+                        <ul>
+                            <li>Requires knowledge of B(t) or dB/dt everywhere on the surface</li>
+                            <li>Motional EMF (moving loops) needs careful frame analysis</li>
+                            <li>Does not include radiation reaction or self-inductance effects directly</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: How It Works -->
+        <div class="item-tab-content" id="tab-howto">
+            <div class="item-section">
+                <h2>How It Works</h2>
+                <p>
+                    The visualization shows a conducting loop (orange circle) in a region of
+                    time-varying magnetic field $\mathbf{B}(t) = B_0 \cos(\omega t)\,\hat{z}$.
+                    As B oscillates, the induced E field circulates around the loop.
+                </p>
+                <ol style="color:var(--text-secondary);padding-left:20px;margin-bottom:16px">
+                    <li style="margin-bottom:8px">
+                        <strong>Magnetic flux region:</strong> The shaded central area represents the
+                        region where the uniform B field passes through the loop. The color intensity
+                        indicates the instantaneous value of $B_z(t)$.
+                    </li>
+                    <li style="margin-bottom:8px">
+                        <strong>Induced E field arrows:</strong> Vector arrows show the induced electric
+                        field. Inside the loop, $E_\theta = -(r/2)\,dB_z/dt$, so E grows linearly with
+                        distance from the center. Outside, $E_\theta = -(R^2/2r)\,dB_z/dt$ falls off as $1/r$.
+                    </li>
+                    <li style="margin-bottom:8px">
+                        <strong>Circulation direction:</strong> When B is increasing (into the page),
+                        the induced E circulates clockwise (Lenz's law). When B is decreasing, the
+                        circulation reverses.
+                    </li>
+                </ol>
+                <p>
+                    Use the sliders to change the oscillation frequency, field amplitude, and loop
+                    radius. The stats panel shows the instantaneous values of flux, EMF, and induced
+                    E field strength at the loop.
+                </p>
+            </div>
+        </div>
+
+        <!-- Tab: Math -->
+        <div class="item-tab-content" id="tab-math">
+            <div class="item-section">
+                <h2>Key Equations</h2>
+
+                <div class="item-math">
+                    <div class="item-math__label">Faraday's Law (Integral Form)</div>
+                    <p>$$\oint_C \mathbf{E} \cdot d\boldsymbol{\ell} = -\frac{d\Phi_B}{dt}$$</p>
+                </div>
+
+                <div class="item-math">
+                    <div class="item-math__label">Faraday's Law (Differential Form)</div>
+                    <p>$$\nabla \times \mathbf{E} = -\frac{\partial \mathbf{B}}{\partial t}$$</p>
+                </div>
+
+                <div class="item-math">
+                    <div class="item-math__label">Magnetic Flux</div>
+                    <p>$$\Phi_B = \int_S \mathbf{B} \cdot d\mathbf{A}$$</p>
+                </div>
+
+                <div class="item-math">
+                    <div class="item-math__label">Induced EMF</div>
+                    <p>$$\mathcal{E} = -\frac{d\Phi_B}{dt} = -\pi R^2 \frac{dB_z}{dt}$$</p>
+                </div>
+
+                <div class="item-math">
+                    <div class="item-math__label">Induced E (by symmetry, uniform dB/dt)</div>
+                    <p>$$E_\theta = \begin{cases} -\dfrac{r}{2}\dfrac{\partial B_z}{\partial t} & r \leq R \\[8pt] -\dfrac{R^2}{2r}\dfrac{\partial B_z}{\partial t} & r > R \end{cases}$$</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Code -->
+        <div class="item-tab-content" id="tab-code">
+            <div class="item-section">
+                <h2>Python Implementation</h2>
+                <div class="item-code">
+                    <div class="item-code__label">Python</div>
+                    <pre><code>import numpy as np
+
+def faraday_induced_E(x, y, t, B0=1.0, omega=2.0, R=2.0):
+    """Compute the induced E field from a time-varying uniform B.
+
+    B_z(t) = B0 * cos(omega * t)  inside a loop of radius R.
+
+    Args:
+        x, y: observation point coordinates
+        t: time
+        B0: peak magnetic field
+        omega: angular frequency
+        R: loop radius
+
+    Returns:
+        Ex, Ey: induced electric field components
+    """
+    r = np.sqrt(x**2 + y**2)
+    if r < 1e-10:
+        return 0.0, 0.0
+
+    dBdt = -B0 * omega * np.sin(omega * t)
+
+    if r <= R:
+        E_theta = -0.5 * r * dBdt
+    else:
+        E_theta = -0.5 * (R**2 / r) * dBdt
+
+    # theta-hat = (-sin(theta), cos(theta)) = (-y/r, x/r)
+    Ex = E_theta * (-y / r)
+    Ey = E_theta * (x / r)
+    return Ex, Ey
+
+def magnetic_flux(t, B0=1.0, omega=2.0, R=2.0):
+    """Magnetic flux through the loop."""
+    return B0 * np.cos(omega * t) * np.pi * R**2
+
+def induced_emf(t, B0=1.0, omega=2.0, R=2.0):
+    """Induced EMF = -dPhi/dt."""
+    return B0 * omega * np.sin(omega * t) * np.pi * R**2
+
+# Example: compute fields on a grid at t = 0.5
+t = 0.5
+x = np.linspace(-5, 5, 20)
+y = np.linspace(-5, 5, 20)
+X, Y = np.meshgrid(x, y)
+Ex = np.zeros_like(X)
+Ey = np.zeros_like(Y)
+for i in range(X.shape[0]):
+    for j in range(X.shape[1]):
+        Ex[i,j], Ey[i,j] = faraday_induced_E(X[i,j], Y[i,j], t)</code></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: References -->
+        <div class="item-tab-content" id="tab-references">
+            <div class="item-section">
+                <h2>Key References</h2>
+                <ul>
+                    <li>Faraday, M. (1831). <em>Experimental Researches in Electricity</em>, First Series. Philosophical Transactions of the Royal Society.</li>
+                    <li>Griffiths, D.J. (2017). <em>Introduction to Electrodynamics</em>, 4th ed., Chapter 7.</li>
+                    <li>Jackson, J.D. (1999). <em>Classical Electrodynamics</em>, 3rd ed., Chapter 5.</li>
+                    <li>Purcell, E.M. &amp; Morin, D.J. (2013). <em>Electricity and Magnetism</em>, 3rd ed.</li>
+                </ul>
+
+                <h3>Related Models</h3>
+                <div class="item-related">
+                    <a href="../displacement-current/" class="item-related__link">Displacement Current (Maxwell-Amp&egrave;re)</a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/data.js"></script>
+    <script src="../../js/shared-diagram.js"></script>
+    <script src="../../js/shared-tabs.js"></script>
+
+    <script>
+    (function () {
+        // Initialize tabs, theme, and KaTeX
+        EMZoo.tabs.init({ themeKey: 'emzoo_theme' });
+
+        var data = EMZoo.itemData;
+        var diagram = EMZoo.diagram;
+
+        // Initialize the diagram
+        diagram.init('#diagram-container', data.config);
+
+        var animating = true;
+        var animId = null;
+
+        function redraw() {
+            diagram.clear();
+
+            var scales = diagram.getScales();
+            var g = diagram.getGroup();
+
+            if (g && scales) {
+                // Draw the conducting loop (orange circle)
+                diagram.drawCircle(0, 0, data.loopRadius, {
+                    fill: 'none',
+                    stroke: '#f0883e',
+                    strokeWidth: 3,
+                    opacity: 0.9,
+                    label: 'Conducting Loop'
+                });
+
+                // Draw shaded region showing B flux intensity
+                var Bz = data.magneticFieldZ(0, 0);
+                var bColor = Bz >= 0 ? 'rgba(88,166,255,' : 'rgba(248,81,73,';
+                var bOpacity = Math.min(Math.abs(Bz) / data.B0 * 0.25, 0.25);
+                diagram.drawCircle(0, 0, data.loopRadius, {
+                    fill: bColor + bOpacity + ')',
+                    stroke: 'none',
+                    strokeWidth: 0,
+                    opacity: 1
+                });
+
+                // Draw B field symbol in center (dot or cross)
+                var centerX = scales.x(0);
+                var centerY = scales.y(0);
+                if (Math.abs(Bz) > 0.05) {
+                    if (Bz > 0) {
+                        // B out of page: dot (circle with filled center)
+                        g.append('circle')
+                            .attr('cx', centerX).attr('cy', centerY)
+                            .attr('r', 8)
+                            .attr('fill', '#58a6ff').attr('opacity', 0.8);
+                        g.append('text')
+                            .attr('x', centerX).attr('y', centerY + 20)
+                            .attr('text-anchor', 'middle')
+                            .attr('fill', '#8b949e').attr('font-size', '11px')
+                            .text('B out (' + Bz.toFixed(2) + ')');
+                    } else {
+                        // B into page: cross
+                        var cs = 6;
+                        g.append('line').attr('x1', centerX - cs).attr('y1', centerY - cs)
+                            .attr('x2', centerX + cs).attr('y2', centerY + cs)
+                            .attr('stroke', '#f85149').attr('stroke-width', 2).attr('opacity', 0.8);
+                        g.append('line').attr('x1', centerX - cs).attr('y1', centerY + cs)
+                            .attr('x2', centerX + cs).attr('y2', centerY - cs)
+                            .attr('stroke', '#f85149').attr('stroke-width', 2).attr('opacity', 0.8);
+                        g.append('text')
+                            .attr('x', centerX).attr('y', centerY + 20)
+                            .attr('text-anchor', 'middle')
+                            .attr('fill', '#8b949e').attr('font-size', '11px')
+                            .text('B in (' + Bz.toFixed(2) + ')');
+                    }
+                }
+            }
+
+            // Draw induced E field vectors
+            var fieldFn = function (x, y) {
+                return data.inducedEField(x, y, data.time);
+            };
+
+            diagram.drawVectorField(fieldFn, {
+                resolution: 14,
+                color: '#f0883e',
+                maxLength: 1.2,
+                opacity: 0.7
+            });
+
+            // Update stats
+            var Bz = data.magneticFieldZ(0, 0);
+            var flux = data.magneticFlux();
+            var emf = data.inducedEMF();
+            var Eat = data.inducedEField(data.loopRadius, 0);
+            var Emag = Math.sqrt(Eat.x * Eat.x + Eat.y * Eat.y);
+
+            var statsEl = document.getElementById('diagram-stats');
+            if (statsEl) {
+                statsEl.innerHTML =
+                    't = ' + data.time.toFixed(2) + ' s' +
+                    '  |  B<sub>z</sub> = ' + Bz.toFixed(3) + ' T' +
+                    '  |  &Phi;<sub>B</sub> = ' + flux.toFixed(3) + ' Wb' +
+                    '  |  EMF = ' + emf.toFixed(3) + ' V' +
+                    '  |  |E| at loop = ' + Emag.toFixed(3) + ' V/m';
+            }
+        }
+
+        function animate() {
+            if (!animating) return;
+            data.time += 0.03;
+            redraw();
+            animId = requestAnimationFrame(animate);
+        }
+
+        redraw();
+        animate();
+
+        // Control buttons
+        document.getElementById('btn-play').addEventListener('click', function () {
+            if (!animating) {
+                animating = true;
+                document.getElementById('btn-play').classList.add('item-diagram__btn--active');
+                document.getElementById('btn-pause').classList.remove('item-diagram__btn--active');
+                animate();
+            }
+        });
+        document.getElementById('btn-pause').addEventListener('click', function () {
+            animating = false;
+            if (animId) cancelAnimationFrame(animId);
+            document.getElementById('btn-pause').classList.add('item-diagram__btn--active');
+            document.getElementById('btn-play').classList.remove('item-diagram__btn--active');
+        });
+        document.getElementById('btn-reset').addEventListener('click', function () {
+            data.time = 0;
+            redraw();
+        });
+
+        // Presets
+        function applyPreset(preset) {
+            data.omega = preset.omega;
+            data.B0 = preset.B0;
+            document.getElementById('slider-omega').value = preset.omega;
+            document.getElementById('val-omega').textContent = preset.omega.toFixed(1) + ' rad/s';
+            document.getElementById('slider-B0').value = preset.B0;
+            document.getElementById('val-B0').textContent = preset.B0.toFixed(1) + ' T';
+        }
+
+        document.getElementById('btn-preset-slow').addEventListener('click', function () {
+            applyPreset(data.presets.slow);
+        });
+        document.getElementById('btn-preset-medium').addEventListener('click', function () {
+            applyPreset(data.presets.medium);
+        });
+        document.getElementById('btn-preset-fast').addEventListener('click', function () {
+            applyPreset(data.presets.fast);
+        });
+        document.getElementById('btn-preset-strong').addEventListener('click', function () {
+            applyPreset(data.presets.strong);
+        });
+
+        // Sliders
+        document.getElementById('slider-omega').addEventListener('input', function () {
+            data.omega = parseFloat(this.value);
+            document.getElementById('val-omega').textContent = data.omega.toFixed(1) + ' rad/s';
+        });
+        document.getElementById('slider-B0').addEventListener('input', function () {
+            data.B0 = parseFloat(this.value);
+            document.getElementById('val-B0').textContent = data.B0.toFixed(1) + ' T';
+        });
+        document.getElementById('slider-R').addEventListener('input', function () {
+            data.loopRadius = parseFloat(this.value);
+            document.getElementById('val-R').textContent = data.loopRadius.toFixed(1) + ' m';
+        });
+    })();
+    </script>
+</body>
+</html>
